@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lerote Senhas · Guichê</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="fundo-suave">
+  <!-- Login -->
+  <div id="tela-login" class="centro cartao login oculto">
+    <span class="marca marca-grande"><img src="/img/logo.png" alt="Lerote"><span>Senhas</span></span>
+    <h2>Entrar no guichê</h2>
+    <p class="muted login-sub">Use seu login de atendente e escolha o guichê.</p>
+    <form id="form-login">
+      <label>Login <input name="login" autocomplete="username" required></label>
+      <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
+      <label>Guichê <select name="guicheId" id="sel-guiche" required></select></label>
+      <button type="submit" class="largo">Entrar</button>
+    </form>
+  </div>
+
+  <!-- Atendimento -->
+  <div id="tela-atendimento" class="oculto">
+    <header class="topo">
+      <h1><span class="marca"><img src="/img/logo.png" alt="Lerote"><span>Senhas</span></span> <small id="titulo"></small></h1>
+      <div class="usuario">
+        <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+        <span id="usuario-nome"></span>
+        <button id="sair" class="fantasma pequeno"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg> Sair</button>
+      </div>
+    </header>
+
+    <div class="guiche-wrap">
+      <section class="cartao atual">
+        <div class="secao-rotulo">Em atendimento</div>
+        <div class="codigo" id="atual-codigo">—</div>
+        <div id="atual-info" class="atual-info">&nbsp;</div>
+        <div class="acoes">
+          <button class="chamar" id="btn-chamar">
+            <svg class="i" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+            Chamar próxima <kbd>F2</kbd></button>
+          <button class="alerta" id="btn-rechamar">
+            <svg class="i" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+            Chamar novamente <kbd>F4</kbd></button>
+          <button class="secundario" id="btn-ausente">
+            <svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/></svg>
+            Não compareceu</button>
+          <button class="sucesso finalizar" id="btn-finalizar">
+            <svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+            Finalizar atendimento <kbd>F8</kbd></button>
+        </div>
+      </section>
+
+      <section class="cartao fila">
+        <div class="fila-topo">
+          <h3>Fila de espera</h3>
+          <span class="contador" id="fila-qtd"></span>
+        </div>
+        <div class="muted fila-setores" id="fila-setores"></div>
+        <ul class="fila-lista" id="fila"></ul>
+      </section>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/guiche.js"></script>
+</body>
+</html>

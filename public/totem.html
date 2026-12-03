@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lerote Senhas · Totem</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="totem">
+  <div class="totem-wrap">
+    <div class="totem-logo"><img src="/img/logo.png" alt="Lerote"></div>
+    <h1 id="empresa">&nbsp;</h1>
+
+    <!-- 1. Escolha do setor -->
+    <div id="tela-setores" class="tela oculto">
+      <p class="sub">Toque no atendimento desejado</p>
+      <div class="totem-botoes" id="lista-setores"></div>
+    </div>
+
+    <!-- 2. Geral ou preferencial -->
+    <div id="tela-tipo" class="tela oculto">
+      <p class="sub" id="setor-escolhido"></p>
+      <div class="totem-botoes">
+        <button data-tipo="GERAL">
+          <span class="totem-icone"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>
+          Geral<small>Atendimento comum</small>
+        </button>
+        <button data-tipo="PREF" class="pref">
+          <span class="totem-icone"><svg class="i" viewBox="0 0 24 24"><circle cx="16" cy="4" r="1"/><path d="m18 19 1-7-6 1"/><path d="m5 8 3-3 5.5 3-2.36 3.5"/><path d="M4.24 14.5a5 5 0 0 0 6.88 6"/><path d="M13.76 17.5a5 5 0 0 0-6.88-6"/></svg></span>
+          Preferencial
+          <small>Idosos (60+), gestantes, lactantes, pessoas com criança de colo,
+          pessoas com deficiência ou TEA e pessoas obesas</small>
+        </button>
+      </div>
+      <button class="totem-voltar" id="voltar">
+        <svg class="i" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> Voltar
+      </button>
+    </div>
+
+    <!-- 3. Senha emitida -->
+    <div id="tela-ticket" class="tela oculto">
+      <div class="ticket-tela">
+        <div class="ticket-rotulo">Sua senha</div>
+        <div class="codigo" id="t-codigo"></div>
+        <div class="ticket-setor" id="t-setor"></div>
+        <p class="ticket-msg" id="t-msg-impressao"></p>
+        <div class="ticket-qr">
+          <img id="t-qr" alt="QR code para acompanhar a senha">
+          <p>Escaneie com o celular para acompanhar<br>e receber o aviso pelo WhatsApp</p>
+        </div>
+        <div class="contagem"><span id="t-contagem"></span></div>
+      </div>
+      <button class="totem-voltar" id="concluir">
+        <svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Concluir
+      </button>
+    </div>
+  </div>
+
+  <!-- Usado apenas na impressão pelo navegador -->
+  <div id="ticket-impressao">
+    <img class="logo" src="/img/logo.png" alt="">
+    <p><b id="p-empresa"></b></p>
+    <p id="p-setor"></p>
+    <div class="codigo" id="p-codigo"></div>
+    <p id="p-data"></p>
+    <p id="p-msg"></p>
+    <img id="p-qr" alt="">
+    <p>Escaneie para acompanhar<br>e receber aviso no WhatsApp</p>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/totem.js"></script>
+</body>
+</html>

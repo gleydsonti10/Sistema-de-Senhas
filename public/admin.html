@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lerote Senhas · Admin</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="fundo-suave">
+  <div id="tela-login" class="centro cartao login oculto">
+    <span class="marca marca-grande"><img src="/img/logo.png" alt="Lerote"><span>Senhas</span></span>
+    <h2>Administração</h2>
+    <p class="muted login-sub">Acesso restrito a administradores.</p>
+    <form id="form-login">
+      <label>Login <input name="login" autocomplete="username" required></label>
+      <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="largo">Entrar</button>
+    </form>
+  </div>
+
+  <div id="tela-admin" class="oculto">
+    <header class="topo">
+      <h1><span class="marca"><img src="/img/logo.png" alt="Lerote"><span>Senhas</span></span> <small>Administração</small></h1>
+      <div class="usuario">
+        <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+        <span id="usuario-nome"></span>
+        <button id="sair" class="fantasma pequeno"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg> Sair</button>
+      </div>
+    </header>
+
+    <nav class="abas">
+      <button data-aba="setores" class="ativa"><svg class="i" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg> Setores</button>
+      <button data-aba="guiches"><svg class="i" viewBox="0 0 24 24"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg> Guichês</button>
+      <button data-aba="usuarios"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg> Usuários</button>
+      <button data-aba="config"><svg class="i" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg> Configurações</button>
+      <button data-aba="relatorio"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16V9M12 16V5M17 16v-4"/></svg> Relatório</button>
+    </nav>
+
+    <div class="admin-conteudo">
+      <!-- Setores -->
+      <section id="aba-setores">
+        <form class="cartao" id="form-setor">
+          <h3 data-titulo>Novo setor</h3>
+          <input type="hidden" name="id">
+          <div class="linha">
+            <label style="flex:3">Nome <input name="nome" maxlength="60" required placeholder="Ex.: Secretaria"></label>
+            <label>Sigla <input name="sigla" maxlength="3" required style="text-transform:uppercase"></label>
+          </div>
+          <label>Ordem no totem <input name="ordem" type="number" min="0" value="0"></label>
+          <fieldset>
+            <legend>Regra própria da fila (opcional)</legend>
+            <div class="linha">
+              <label>Preferenciais <input name="proporcao_pref" type="number" min="1" max="20" placeholder="padrão"></label>
+              <label>a cada gerais <input name="proporcao_geral" type="number" min="1" max="20" placeholder="padrão"></label>
+            </div>
+            <p class="ajuda">Deixe em branco para usar a regra geral (Configurações).</p>
+          </fieldset>
+          <label class="check"><input type="checkbox" name="ativo" checked> Ativo</label>
+          <div class="form-acoes"><button type="submit">Salvar</button><button type="reset" class="secundario">Limpar</button></div>
+        </form>
+        <div class="cartao tabela"><table id="tab-setores"></table></div>
+      </section>
+
+      <!-- Guichês -->
+      <section id="aba-guiches" class="oculto">
+        <form class="cartao" id="form-guiche">
+          <h3 data-titulo>Novo guichê</h3>
+          <input type="hidden" name="id">
+          <label>Nome <input name="nome" maxlength="40" required placeholder="Ex.: Guichê 6"></label>
+          <fieldset class="setores-check"><legend>Setores atendidos</legend><div id="guiche-setores"></div></fieldset>
+          <label class="check"><input type="checkbox" name="ativo" checked> Ativo</label>
+          <div class="form-acoes"><button type="submit">Salvar</button><button type="reset" class="secundario">Limpar</button></div>
+        </form>
+        <div class="cartao tabela"><table id="tab-guiches"></table></div>
+      </section>
+
+      <!-- Usuários -->
+      <section id="aba-usuarios" class="oculto">
+        <form class="cartao" id="form-usuario">
+          <h3 data-titulo>Novo usuário</h3>
+          <input type="hidden" name="id">
+          <label>Nome <input name="nome" maxlength="80" required></label>
+          <label>Login <input name="login" maxlength="40" required autocomplete="off"></label>
+          <label>Senha <input name="senha" type="password" autocomplete="new-password">
+            <span class="ajuda" id="ajuda-senha">Mínimo 4 caracteres.</span></label>
+          <label>Perfil
+            <select name="perfil"><option value="ATENDENTE">Atendente</option><option value="ADMIN">Administrador</option></select></label>
+          <label class="check"><input type="checkbox" name="ativo" checked> Ativo</label>
+          <div class="form-acoes"><button type="submit">Salvar</button><button type="reset" class="secundario">Limpar</button></div>
+        </form>
+        <div class="cartao tabela"><table id="tab-usuarios"></table></div>
+      </section>
+
+      <!-- Configurações -->
+      <section id="aba-config" class="oculto largo">
+        <form id="form-config" class="config-grade">
+          <div class="cartao">
+            <h3>Geral</h3>
+            <label>Nome da empresa (totem, painel e ticket) <input name="empresa_nome" maxlength="80" required></label>
+            <div class="linha">
+              <label>Prefixo da senha <input name="prefixo_senha" maxlength="4" required style="text-transform:uppercase">
+                <span class="ajuda">Ex.: LE → LE001, LE002...</span></label>
+              <label style="flex:3">Mensagem do ticket <input name="mensagem_ticket" maxlength="120"></label>
+            </div>
+          </div>
+
+          <div class="cartao">
+            <h3>Regra da fila (intercalação)</h3>
+            <div class="linha">
+              <label>Preferenciais <input name="proporcao_pref" type="number" min="1" max="20" required></label>
+              <label>a cada gerais <input name="proporcao_geral" type="number" min="1" max="20" required></label>
+            </div>
+            <p class="destaque-info" id="ajuda-regra"></p>
+          </div>
+
+          <div class="cartao">
+            <h3>Impressão do ticket</h3>
+            <label>Modo
+              <select name="impressao_modo">
+                <option value="navegador">Pelo navegador do totem (impressora instalada no Windows)</option>
+                <option value="rede">Impressora térmica de rede (ESC/POS, IP)</option>
+                <option value="nenhuma">Não imprimir (apenas tela/QR code)</option>
+              </select></label>
+            <div class="linha">
+              <label style="flex:3">IP da impressora <input name="impressora_host" placeholder="192.168.0.50"></label>
+              <label>Porta <input name="impressora_porta" type="number" min="1" max="65535"></label>
+            </div>
+            <button type="button" class="secundario pequeno" id="testar-impressora">
+              <svg class="i" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+              Imprimir teste (modo rede)</button>
+          </div>
+
+          <div class="cartao">
+            <h3>QR code / WhatsApp</h3>
+            <label>URL pública do sistema
+              <input name="url_publica" placeholder="http://192.168.0.10:3000">
+              <span class="ajuda">Endereço que o celular do cliente consegue abrir (Wi-Fi da empresa ou domínio público).
+                Em branco = endereço usado pelo totem.</span></label>
+            <p class="ajuda" id="status-whatsapp"></p>
+          </div>
+
+          <div class="form-acoes barra-salvar"><button type="submit">Salvar configurações</button></div>
+        </form>
+      </section>
+
+      <!-- Relatório -->
+      <section id="aba-relatorio" class="oculto largo">
+        <form class="cartao filtro" id="form-relatorio">
+          <label>De <input type="date" name="de" required></label>
+          <label>Até <input type="date" name="ate" required></label>
+          <button type="submit">Gerar relatório</button>
+        </form>
+        <div class="cartao tabela"><h3>Por setor e tipo</h3><table id="tab-rel-setor"></table></div>
+        <div class="duas-colunas">
+          <div class="cartao tabela"><h3>Por atendente</h3><table id="tab-rel-atendente"></table></div>
+          <div class="cartao tabela"><h3>Senhas emitidas por hora</h3><table id="tab-rel-hora"></table></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>

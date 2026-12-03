@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#00976C">
+  <title>Lerote Senhas · Acompanhe sua senha</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="acomp-body">
+  <main class="acomp">
+    <header class="sobre-escuro">
+      <span class="marca"><img src="/img/logo.png" alt="Lerote"><span>Senhas</span></span>
+      <div id="empresa">&nbsp;</div>
+    </header>
+
+    <div class="cartao acomp-cartao">
+      <div class="secao-rotulo">Sua senha</div>
+      <div class="codigo" id="codigo">...</div>
+      <div class="acomp-setor" id="setor">&nbsp;</div>
+      <div class="status" id="status">Carregando...</div>
+      <p class="muted" id="detalhe"></p>
+    </div>
+
+    <form class="cartao oculto" id="form-whatsapp">
+      <h3><svg class="i" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg> Receber aviso no WhatsApp</h3>
+      <p class="muted">Enviamos sua senha e avisamos quando você for chamado.</p>
+      <label>Celular com DDD <input name="telefone" type="tel" inputmode="tel" placeholder="(11) 91234-5678" required></label>
+      <button type="submit" class="largo">Enviar para meu WhatsApp</button>
+      <p class="ajuda">Seu número é usado apenas para avisos desta senha.</p>
+    </form>
+    <p class="cartao aviso-ok oculto" id="whatsapp-ok">
+      <svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Você receberá o aviso no WhatsApp.
+    </p>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/acompanhar.js"></script>
+</body>
+</html>

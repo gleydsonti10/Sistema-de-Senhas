@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lerote Senhas · Painel</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="painel">
+  <div class="painel-grid">
+    <main class="painel-atual" id="atual">
+      <div class="rotulo">Senha chamada</div>
+      <div class="codigo" id="a-codigo">---</div>
+      <div class="guiche" id="a-guiche">&nbsp;</div>
+      <div class="setor" id="a-setor">&nbsp;</div>
+      <div class="pref-flag oculto" id="a-pref">Preferencial</div>
+    </main>
+    <aside class="painel-hist">
+      <h2>Últimas chamadas</h2>
+      <ul id="historico"></ul>
+      <footer class="painel-rodape sobre-escuro">
+        <span class="marca"><img src="/img/logo.png" alt="Lerote"><span>Senhas</span></span>
+        <div class="painel-info"><span id="relogio"></span><span id="empresa"></span></div>
+      </footer>
+    </aside>
+  </div>
+  <div id="ativar-som">
+    <div><svg class="i" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+    Toque na tela para ativar o som do painel</div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/painel.js"></script>
+</body>
+</html>
