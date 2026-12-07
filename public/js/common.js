@@ -59,6 +59,60 @@ export function conectarSocket() {
   return io({ transports: ['websocket', 'polling'] });
 }
 
+/**
+ * Botão "Alterar senha" do usuário logado: abre uma janela pedindo a senha atual e a nova.
+ * obterToken: função que devolve o token da sessão atual.
+ */
+export function ligarAlterarSenha(botao, obterToken) {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'janela';
+  dlg.innerHTML = `
+    <form method="dialog" class="cartao login">
+      <h2>Alterar minha senha</h2>
+      <p class="muted login-sub">Depois de alterar, as suas sessões abertas em outros computadores são encerradas.</p>
+      <label>Senha atual <input name="senha_atual" type="password" autocomplete="current-password" required></label>
+      <label>Nova senha <input name="nova_senha" type="password" autocomplete="new-password" minlength="4" maxlength="200" required>
+        <span class="ajuda">Mínimo 4 caracteres.</span></label>
+      <label>Repita a nova senha <input name="confirmar" type="password" autocomplete="new-password" required></label>
+      <p class="erro-form oculto" role="alert"></p>
+      <div class="form-acoes">
+        <button type="submit" value="salvar">Salvar</button>
+        <button type="button" class="secundario" data-cancelar>Cancelar</button>
+      </div>
+    </form>`;
+  document.body.append(dlg);
+  const form = $('form', dlg);
+  const erro = $('.erro-form', dlg);
+  const mostrarErro = (msg) => { erro.textContent = msg; erro.classList.toggle('oculto', !msg); };
+  const fechar = () => { form.reset(); mostrarErro(''); dlg.close(); };
+
+  botao.addEventListener('click', () => { form.reset(); mostrarErro(''); dlg.showModal(); form.elements.senha_atual.focus(); });
+  $('[data-cancelar]', dlg).addEventListener('click', fechar);
+  dlg.addEventListener('click', (ev) => { if (ev.target === dlg) fechar(); }); // clique fora fecha
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const { senha_atual, nova_senha, confirmar } = lerForm(form);
+    if (nova_senha !== confirmar) {
+      mostrarErro('A confirmação não confere com a nova senha.');
+      form.elements.confirmar.focus();
+      return;
+    }
+    const enviar = $('button[type=submit]', form);
+    enviar.disabled = true;
+    mostrarErro('');
+    try {
+      await api('/auth/senha', { metodo: 'POST', corpo: { senha_atual, nova_senha }, token: obterToken() });
+      fechar();
+      toast('Senha alterada com sucesso!');
+    } catch (e) {
+      mostrarErro(e.message);
+    } finally {
+      enviar.disabled = false;
+    }
+  });
+}
+
 /** Lê os campos de um <form> como objeto (checkbox -> boolean). */
 export function lerForm(form) {
   const o = {};

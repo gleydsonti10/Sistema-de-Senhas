@@ -1,0 +1,101 @@
+/* ==========================================================================
+   Relatório (Admin) — carregado só em admin.html
+   ========================================================================== */
+
+/* ---------- Filtros ---------- */
+.rel-filtros { display: flex; flex-direction: column; gap: 1em; }
+.rel-atalhos { display: flex; flex-wrap: wrap; gap: .5em; }
+.rel-atalhos button.ativo { border-color: var(--verde); background: var(--verde-claro); color: var(--verde-escuro); }
+.rel-filtros .filtro label { min-width: 150px; }
+.rel-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; }
+.rel-acoes-espaco { flex: 1; }
+
+/* ---------- Cartões de resumo ---------- */
+.rel-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1em; }
+.rel-numero {
+  background: #fff; border: 1px solid #E4ECE8; border-radius: var(--r-lg); padding: 1.1em 1.2em;
+  box-shadow: var(--sombra-1); position: relative; overflow: hidden;
+}
+.rel-numero::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--verde); }
+.rel-numero .rotulo { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--cinza); }
+.rel-numero .valor { font-size: 2rem; font-weight: 900; color: var(--texto); line-height: 1.15; margin-top: .15em; font-variant-numeric: tabular-nums; }
+.rel-numero .detalhe { font-size: .82rem; font-weight: 600; color: var(--cinza); }
+
+/* ---------- Gráficos ---------- */
+.cartao.grafico { padding: 1.2em 1.2em .8em; }
+.cartao.grafico h3 { margin-bottom: .1em; }
+.cartao.grafico .ajuda { margin: 0 0 .6em; }
+.grafico-area { position: relative; width: 100%; min-height: 220px; }
+.grafico-area svg { display: block; width: 100%; height: 240px; overflow: visible; }
+.grafico-area .vazio { display: grid; place-items: center; height: 220px; color: var(--cinza); font-weight: 600; }
+.graf-grade { stroke: #EDF2EF; stroke-width: 1; }
+.graf-base { stroke: var(--borda-forte); stroke-width: 1; }
+.graf-eixo { fill: var(--cinza); font: 600 11px var(--fonte); font-variant-numeric: tabular-nums; }
+.graf-barra { fill: #00976C; transition: fill var(--rapido); }
+.graf-col:hover .graf-barra, .graf-col.foco .graf-barra { fill: var(--verde-escuro); }
+.graf-col .graf-alvo { fill: transparent; cursor: default; }
+.graf-col:hover .graf-alvo, .graf-col.foco .graf-alvo { fill: rgba(0, 151, 108, .06); }
+.graf-rotulo { fill: var(--texto-2); font: 800 11px var(--fonte); font-variant-numeric: tabular-nums; }
+
+.grafico-dica {
+  position: fixed; z-index: 60; pointer-events: none; min-width: 140px;
+  background: var(--verde-profundo); color: #fff; border-radius: var(--r-sm);
+  padding: .55em .8em; font-size: .85rem; box-shadow: var(--sombra-3);
+}
+.grafico-dica b { display: block; margin-bottom: .2em; }
+.grafico-dica span { display: flex; justify-content: space-between; gap: 1em; font-variant-numeric: tabular-nums; }
+
+/* ---------- Tabelas ---------- */
+.rolagem { overflow-x: auto; }
+.rolagem-alta { max-height: 420px; overflow-y: auto; }
+tr.total td { font-weight: 800; background: var(--verde-claro-2); border-top: 1px solid var(--borda); }
+.tag.status { background: #EDF0EE; color: var(--texto-2); }
+.tag.status.FINALIZADA { background: var(--verde-claro); color: var(--verde-escuro); }
+.tag.status.AUSENTE { background: #FBE7E4; color: #8E2A20; }
+.tag.status.AGUARDANDO, .tag.status.CHAMADA { background: var(--amarelo-claro); color: #6B5600; }
+
+/* ---------- Lista de senhas ---------- */
+.rel-lista-topo { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 1em; padding: 1.1em 1.2em .9em; }
+.rel-lista-topo h3 { margin: 0; padding: 0 !important; }
+.rel-lista-filtros { display: flex; gap: .8em; flex-wrap: wrap; }
+.rel-lista-filtros label { margin: 0; min-width: 180px; }
+#tab-rel-senhas td { white-space: nowrap; }
+.paginacao { display: flex; align-items: center; justify-content: flex-end; gap: .6em; padding: .8em 1.2em; border-top: 1px solid #EDF2EF; font-weight: 600; color: var(--cinza); }
+.paginacao:empty { display: none; }
+
+/* Cabeçalho que só aparece na impressão */
+.rel-impressao-cabecalho { display: none; }
+
+/* ==========================================================================
+   Impressão do relatório (A4 deitado). Sobrescreve as regras do ticket do totem
+   de style.css, que escondem a página inteira.
+   ========================================================================== */
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  body * { visibility: visible; }
+  body, body.fundo-suave { background: #fff !important; }
+  .topo, .abas, #tela-login, #toast, .rel-filtros, .grafico-dica, .paginacao, .rel-lista-filtros,
+  .sem-impressao, .cartao.grafico .ajuda, .admin-conteudo > section:not(#aba-relatorio) { display: none !important; }
+  .admin-conteudo { padding: 0; max-width: none; }
+  #aba-relatorio { display: grid !important; gap: 5mm; animation: none; }
+  .rel-impressao-cabecalho {
+    display: flex; align-items: center; gap: 6mm; padding-bottom: 3mm; border-bottom: 2px solid var(--amarelo);
+  }
+  .rel-impressao-cabecalho h2 { margin: 0; font-size: 16pt; }
+  .rel-impressao-cabecalho p { margin: 0; font-size: 9.5pt; color: #333; }
+  .cartao, .rel-numero { box-shadow: none; border-color: #ccc; break-inside: avoid; }
+  .cartao.tabela { overflow: visible; }
+  .rolagem, .rolagem-alta { overflow: visible; max-height: none; }
+  table { font-size: 8.5pt; }
+  th, td { padding: 1.6mm 2.4mm; }
+  th { position: static; }
+  .rel-resumo { grid-template-columns: repeat(6, 1fr); gap: 3mm; }
+  .rel-numero { padding: 3mm 3.5mm; }
+  .rel-numero .valor { font-size: 16pt; }
+  .rel-numero .detalhe { font-size: 7.5pt; }
+  .duas-colunas { grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .grafico-area svg { height: 170px; }
+  .rel-lista { break-inside: auto; }
+  .rel-lista tr { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

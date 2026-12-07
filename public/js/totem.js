@@ -1,6 +1,6 @@
 import { $, $$, api, esc, toast, conectarSocket } from './common.js';
 
-const TEMPO_TICKET_MS = 12000;
+const TEMPO_TICKET_MS = 5000; // igual à barrinha .contagem no style.css
 let dados = null;
 let setor = null;
 let timerVolta = null;
@@ -20,7 +20,9 @@ async function carregar() {
   }
   $('#empresa').textContent = dados.empresa;
   $('#lista-setores').innerHTML = dados.setores
-    .map((s) => `<button data-id="${s.id}">${esc(s.nome)}</button>`).join('');
+    .map((s) => `<button data-id="${s.id}"><span class="nome">${esc(s.nome)}</span><span class="seta" aria-hidden="true">→</span></button>`).join('');
+  $('#lista-setores').dataset.qtd = dados.setores.length;
+  $('#lista-setores').classList.toggle('muitos', dados.setores.length > 4);
   inicio();
 }
 
@@ -73,6 +75,9 @@ async function mostrarTicket({ senha, qr, impressao }) {
   if (impressao.modo !== 'nenhuma') msg = 'Retire seu ticket impresso e aguarde ser chamado.';
   if (impressao.modo === 'rede' && !impressao.impresso) msg = 'Não foi possível imprimir. Fotografe esta tela ou escaneie o QR code.';
   $('#t-msg-impressao').textContent = msg;
+  const espera = senha.esperaMedia ? `Tempo médio de espera hoje: ${senha.esperaMedia}` : '';
+  $('#t-espera').textContent = espera;
+  $('#t-espera').classList.toggle('oculto', !espera);
   mostrar('#tela-ticket');
 
   if (impressao.modo === 'navegador') {
@@ -81,6 +86,7 @@ async function mostrarTicket({ senha, qr, impressao }) {
     $('#p-codigo').textContent = senha.codigo;
     $('#p-data').textContent = new Date(senha.criadaEm).toLocaleString('pt-BR');
     $('#p-msg').textContent = dados.mensagem;
+    $('#p-espera').innerHTML = senha.esperaMedia ? `Tempo médio de espera hoje:<br><b>${esc(senha.esperaMedia)}</b>` : '';
     const img = $('#p-qr');
     img.src = qr;
     await img.decode().catch(() => {});
@@ -107,3 +113,47 @@ socket.on('connect', () => { if (dados) carregar(); });
 
 carregar();
 document.addEventListener('contextmenu', (ev) => ev.preventDefault()); // tablet: sem menu no toque longo
+
+// Reconexão automática quando instalado como aplicativo (ver /totem-sw.js).
+// Só funciona em contexto seguro (HTTPS, localhost ou origem liberada no Chrome); fora disso é ignorado.
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register('/totem-sw.js', { scope: '/totem' }).catch(() => {});
+}
+
+// Tablet: mantém a tela sempre acesa enquanto o totem estiver aberto.
+// O navegador solta o bloqueio quando a página fica oculta; pedimos de novo ao voltar.
+async function manterTelaAcesa() {
+  try {
+    if ('wakeLock' in navigator && document.visibilityState === 'visible') await navigator.wakeLock.request('screen');
+  } catch { /* sem suporte ou sem permissão: segue normalmente */ }
+}
+manterTelaAcesa();
+document.addEventListener('visibilitychange', manterTelaAcesa);
+
+// Tela cheia garantida: se o totem abrir com a barra do navegador visível (atalho comum,
+// Samsung Internet, aplicativo instalado sem tela cheia), uma camada pede um toque e o
+// primeiro toque entra em tela cheia. O navegador só permite isso a partir de um toque.
+const podeTelaCheia = !!document.documentElement.requestFullscreen;
+function jaEmTelaCheia() {
+  return !!document.fullscreenElement
+    || matchMedia('(display-mode: fullscreen)').matches
+    || (window.innerHeight >= screen.height - 1 && window.innerWidth >= screen.width - 1); // modo quiosque do PC
+}
+const camada = document.createElement('div');
+camada.className = 'totem-iniciar oculto';
+camada.innerHTML = '<div class="totem-logo"><img src="/img/logo.png" alt="Lerote"></div><p>Toque na tela para começar</p>';
+document.body.append(camada);
+function verificarTelaCheia() {
+  camada.classList.toggle('oculto', !podeTelaCheia || jaEmTelaCheia());
+}
+camada.addEventListener('click', async (ev) => {
+  ev.preventDefault();
+  ev.stopPropagation();
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    await manterTelaAcesa();
+  } catch { /* navegador recusou: libera o totem mesmo assim */ }
+  camada.classList.add('oculto');
+});
+document.addEventListener('fullscreenchange', () => setTimeout(verificarTelaCheia, 300));
+verificarTelaCheia();

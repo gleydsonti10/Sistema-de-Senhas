@@ -2,9 +2,11 @@ import { Router } from 'express';
 import { autenticar, hashSenha } from '../auth.js';
 import { lerConfig, transacao } from '../db.js';
 import { ErroNegocio } from '../erros.js';
-import { hojeLocal } from '../fila.js';
 import { gerarTicketEscPos, enviarParaImpressora } from '../impressao.js';
-import { booleano, dataISO, inteiro, texto } from '../validacao.js';
+import { gerarRelatorio, listarSenhas } from '../relatorio.js';
+import { reimprimirSenha } from '../reimpressao.js';
+import { urlBase } from './publicas.js';
+import { booleano, inteiro, texto } from '../validacao.js';
 
 export function rotasAdmin({ db, notificar, whatsapp }) {
   const r = Router();
@@ -26,26 +28,56 @@ export function rotasAdmin({ db, notificar, whatsapp }) {
     ];
   }
 
-  r.get('/setores', (req, res) => {
-    res.json(db.prepare('SELECT * FROM setor ORDER BY ordem, nome').all());
-  });
+  /** Setores com as etapas (setor combinado: etapaIds = setores que ele junta). */
+  function listarSetores() {
+    return db.prepare(`
+      SELECT st.*, (SELECT json_group_array(etapa_id) FROM setor_etapa WHERE setor_id = st.id) AS etapas
+        FROM setor st ORDER BY st.ordem, st.nome`).all().map(({ etapas, ...s }) => ({ ...s, etapaIds: JSON.parse(etapas) }));
+  }
+
+  function salvarEtapas(id, b) {
+    const etapaIds = [...new Set(Array.isArray(b.etapaIds) ? b.etapaIds.map((s) => inteiro(s, 'Setor', { min: 1 })) : [])];
+    if (etapaIds.includes(id)) throw new ErroNegocio(400, 'Um setor combinado não pode incluir ele mesmo.');
+    if (etapaIds.length === 1) throw new ErroNegocio(400, 'Um setor combinado precisa juntar pelo menos dois setores.');
+    for (const e of etapaIds) {
+      if (!db.prepare('SELECT 1 FROM setor WHERE id = ?').get(e)) throw new ErroNegocio(400, 'Setor da etapa não encontrado.');
+      if (db.prepare('SELECT 1 FROM setor_etapa WHERE setor_id = ?').get(e)) {
+        throw new ErroNegocio(400, 'Um setor combinado não pode juntar outro setor combinado.');
+      }
+    }
+    if (etapaIds.length && db.prepare('SELECT 1 FROM setor_etapa WHERE etapa_id = ?').get(id)) {
+      throw new ErroNegocio(400, 'Este setor já faz parte de um setor combinado; não pode virar combinado.');
+    }
+    db.prepare('DELETE FROM setor_etapa WHERE setor_id = ?').run(id);
+    const ins = db.prepare('INSERT INTO setor_etapa (setor_id, etapa_id) VALUES (?, ?)');
+    for (const e of etapaIds) ins.run(id, e);
+  }
+
+  r.get('/setores', (req, res) => res.json(listarSetores()));
 
   r.post('/setores', (req, res) => {
-    const info = db.prepare(`INSERT INTO setor (nome, sigla, ordem, proporcao_pref, proporcao_geral, ativo)
-                             VALUES (?, ?, ?, ?, ?, ?)`).run(...dadosSetor(req.body ?? {}));
+    const id = transacao(db, () => {
+      const info = db.prepare(`INSERT INTO setor (nome, sigla, ordem, proporcao_pref, proporcao_geral, ativo)
+                               VALUES (?, ?, ?, ?, ?, ?)`).run(...dadosSetor(req.body ?? {}));
+      salvarEtapas(Number(info.lastInsertRowid), req.body ?? {});
+      return Number(info.lastInsertRowid);
+    });
     notificar.config();
     notificar.fila();
-    res.status(201).json(db.prepare('SELECT * FROM setor WHERE id = ?').get(info.lastInsertRowid));
+    res.status(201).json(listarSetores().find((s) => s.id === id));
   });
 
   r.put('/setores/:id', (req, res) => {
     const id = inteiro(req.params.id, 'id', { min: 1 });
-    const info = db.prepare(`UPDATE setor SET nome = ?, sigla = ?, ordem = ?, proporcao_pref = ?, proporcao_geral = ?, ativo = ?
-                              WHERE id = ?`).run(...dadosSetor(req.body ?? {}), id);
-    if (!info.changes) throw new ErroNegocio(404, 'Setor não encontrado');
+    transacao(db, () => {
+      const info = db.prepare(`UPDATE setor SET nome = ?, sigla = ?, ordem = ?, proporcao_pref = ?, proporcao_geral = ?, ativo = ?
+                                WHERE id = ?`).run(...dadosSetor(req.body ?? {}), id);
+      if (!info.changes) throw new ErroNegocio(404, 'Setor não encontrado');
+      salvarEtapas(id, req.body ?? {});
+    });
     notificar.config();
     notificar.fila();
-    res.json(db.prepare('SELECT * FROM setor WHERE id = ?').get(id));
+    res.json(listarSetores().find((s) => s.id === id));
   });
 
   // ---------- Guichês ----------
@@ -88,27 +120,42 @@ export function rotasAdmin({ db, notificar, whatsapp }) {
   });
 
   // ---------- Usuários ----------
-  const COLS_USUARIO = 'id, nome, login, perfil, ativo';
-
   function validarPerfil(p) {
     if (!['ADMIN', 'ATENDENTE'].includes(p)) throw new ErroNegocio(400, 'Perfil inválido');
     return p;
   }
 
-  r.get('/usuarios', (req, res) => {
-    res.json(db.prepare(`SELECT ${COLS_USUARIO} FROM usuario ORDER BY nome`).all());
-  });
+  /** Usuários com os setores que podem chamar (setorIds vazio = todos). */
+  function listarUsuarios() {
+    return db.prepare(`
+      SELECT u.id, u.nome, u.login, u.perfil, u.ativo,
+             (SELECT json_group_array(setor_id) FROM usuario_setor WHERE usuario_id = u.id) AS setores
+        FROM usuario u ORDER BY u.nome`).all().map(({ setores, ...u }) => ({ ...u, setorIds: JSON.parse(setores) }));
+  }
+
+  function salvarSetoresDoUsuario(id, b) {
+    const setorIds = Array.isArray(b.setorIds) ? b.setorIds.map((s) => inteiro(s, 'Setor', { min: 1 })) : [];
+    db.prepare('DELETE FROM usuario_setor WHERE usuario_id = ?').run(id);
+    const ins = db.prepare('INSERT INTO usuario_setor (usuario_id, setor_id) VALUES (?, ?)');
+    for (const sid of new Set(setorIds)) ins.run(id, sid);
+  }
+
+  r.get('/usuarios', (req, res) => res.json(listarUsuarios()));
 
   r.post('/usuarios', (req, res) => {
     const b = req.body ?? {};
-    const info = db.prepare('INSERT INTO usuario (nome, login, senha_hash, perfil, ativo) VALUES (?, ?, ?, ?, ?)').run(
-      texto(b.nome, 'Nome', { max: 80 }),
-      texto(b.login, 'Login', { min: 3, max: 40 }),
-      hashSenha(texto(b.senha, 'Senha', { min: 4, max: 200 })),
-      validarPerfil(b.perfil),
-      booleano(b.ativo),
-    );
-    res.status(201).json(db.prepare(`SELECT ${COLS_USUARIO} FROM usuario WHERE id = ?`).get(info.lastInsertRowid));
+    const id = transacao(db, () => {
+      const info = db.prepare('INSERT INTO usuario (nome, login, senha_hash, perfil, ativo) VALUES (?, ?, ?, ?, ?)').run(
+        texto(b.nome, 'Nome', { max: 80 }),
+        texto(b.login, 'Login', { min: 3, max: 40 }),
+        hashSenha(texto(b.senha, 'Senha', { min: 4, max: 200 })),
+        validarPerfil(b.perfil),
+        booleano(b.ativo),
+      );
+      salvarSetoresDoUsuario(Number(info.lastInsertRowid), b);
+      return Number(info.lastInsertRowid);
+    });
+    res.status(201).json(listarUsuarios().find((u) => u.id === id));
   });
 
   r.put('/usuarios/:id', (req, res) => {
@@ -120,12 +167,16 @@ export function rotasAdmin({ db, notificar, whatsapp }) {
       throw new ErroNegocio(400, 'Você não pode remover o próprio acesso de administrador.');
     }
     const novaSenha = texto(b.senha, 'Senha', { min: 4, max: 200, opcional: true });
-    const info = db.prepare('UPDATE usuario SET nome = ?, login = ?, perfil = ?, ativo = ? WHERE id = ?')
-      .run(texto(b.nome, 'Nome', { max: 80 }), texto(b.login, 'Login', { min: 3, max: 40 }), perfil, ativo, id);
-    if (!info.changes) throw new ErroNegocio(404, 'Usuário não encontrado');
-    if (novaSenha) db.prepare('UPDATE usuario SET senha_hash = ? WHERE id = ?').run(hashSenha(novaSenha), id);
-    if (!ativo || novaSenha) db.prepare('DELETE FROM sessao WHERE usuario_id = ? AND token <> ?').run(id, req.token);
-    res.json(db.prepare(`SELECT ${COLS_USUARIO} FROM usuario WHERE id = ?`).get(id));
+    transacao(db, () => {
+      const info = db.prepare('UPDATE usuario SET nome = ?, login = ?, perfil = ?, ativo = ? WHERE id = ?')
+        .run(texto(b.nome, 'Nome', { max: 80 }), texto(b.login, 'Login', { min: 3, max: 40 }), perfil, ativo, id);
+      if (!info.changes) throw new ErroNegocio(404, 'Usuário não encontrado');
+      if (novaSenha) db.prepare('UPDATE usuario SET senha_hash = ? WHERE id = ?').run(hashSenha(novaSenha), id);
+      if (!ativo || novaSenha) db.prepare('DELETE FROM sessao WHERE usuario_id = ? AND token <> ?').run(id, req.token);
+      salvarSetoresDoUsuario(id, b);
+    });
+    notificar.fila(); // guichês abertos atualizam a fila do atendente
+    res.json(listarUsuarios().find((u) => u.id === id));
   });
 
   // ---------- Configurações ----------
@@ -182,38 +233,12 @@ export function rotasAdmin({ db, notificar, whatsapp }) {
   });
 
   // ---------- Relatório ----------
-  r.get('/relatorio', (req, res) => {
-    const de = req.query.de ? dataISO(req.query.de, 'Data inicial') : hojeLocal();
-    const ate = req.query.ate ? dataISO(req.query.ate, 'Data final') : de;
-
-    const porSetor = db.prepare(`
-      SELECT st.nome AS setor, s.tipo,
-             COUNT(*) AS total,
-             SUM(s.status = 'FINALIZADA') AS atendidas,
-             SUM(s.status = 'AUSENTE')    AS ausentes,
-             SUM(s.status IN ('AGUARDANDO', 'CHAMADA')) AS em_aberto,
-             SUM(s.status = 'EXPIRADA')   AS expiradas,
-             AVG(CASE WHEN s.chamada_em IS NOT NULL THEN s.chamada_em - s.criada_em END) AS espera_media_ms,
-             MAX(CASE WHEN s.chamada_em IS NOT NULL THEN s.chamada_em - s.criada_em END) AS espera_max_ms,
-             AVG(CASE WHEN s.status = 'FINALIZADA' THEN s.finalizada_em - s.chamada_em END) AS atendimento_medio_ms
-        FROM senha s JOIN setor st ON st.id = s.setor_id
-       WHERE s.data BETWEEN ? AND ?
-       GROUP BY st.id, s.tipo
-       ORDER BY st.ordem, st.nome, s.tipo`).all(de, ate);
-
-    const porAtendente = db.prepare(`
-      SELECT u.nome AS atendente, COUNT(*) AS atendidas,
-             AVG(s.finalizada_em - s.chamada_em) AS atendimento_medio_ms
-        FROM senha s JOIN usuario u ON u.id = s.usuario_id
-       WHERE s.data BETWEEN ? AND ? AND s.status = 'FINALIZADA'
-       GROUP BY u.id ORDER BY atendidas DESC`).all(de, ate);
-
-    const porHora = db.prepare(`
-      SELECT CAST(strftime('%H', s.criada_em / 1000, 'unixepoch', 'localtime') AS INTEGER) AS hora, COUNT(*) AS emitidas
-        FROM senha s WHERE s.data BETWEEN ? AND ?
-       GROUP BY hora ORDER BY hora`).all(de, ate);
-
-    res.json({ de, ate, porSetor, porAtendente, porHora });
+  r.get('/relatorio', (req, res) => res.json(gerarRelatorio(db, req.query)));
+  r.get('/relatorio/senhas', (req, res) => res.json(listarSenhas(db, req.query)));
+  r.post('/senhas/:id/reimprimir', async (req, res) => {
+    const senhaId = inteiro(req.params.id, 'Senha', { min: 1 });
+    const senha = await reimprimirSenha(db, { senhaId, base: urlBase(req, lerConfig(db)) });
+    res.json({ ok: true, codigo: senha.codigo });
   });
 
   return r;

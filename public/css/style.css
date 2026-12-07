@@ -183,6 +183,7 @@ legend { padding: 0 .4em; font-size: .78rem; font-weight: 800; color: var(--verd
 }
 .tag.pref { background: var(--amarelo-claro); color: #6B5600; box-shadow: inset 0 0 0 1px rgba(201, 168, 0, .45); }
 .tag.geral { background: var(--verde-claro); color: var(--verde-escuro); }
+.tag.retorno { background: #E3ECFA; color: #1F4C8F; }
 .tag.ativo, .tag.inativo { padding-left: .6em; }
 .tag.ativo::before, .tag.inativo::before { content: ""; width: .5em; height: .5em; border-radius: 50%; background: currentColor; }
 .tag.ativo { background: var(--verde-claro); color: var(--verde-escuro); }
@@ -201,6 +202,16 @@ tr:last-child td { border-bottom: 0; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .cartao.tabela { padding: 0; overflow: hidden; }
 .cartao.tabela > h3 { padding: 1.1em 1.2em .2em; margin: 0 0 .6em; }
+
+/* Janela (dialog) */
+dialog.janela { border: 0; padding: 0; background: transparent; width: min(420px, 92vw); max-width: none; overflow: visible; }
+dialog.janela::backdrop { background: rgba(10, 59, 44, .45); backdrop-filter: blur(2px); }
+dialog.janela .login { margin: 0; }
+dialog.janela .form-acoes { margin-top: 1em; }
+.erro-form {
+  margin: 0; padding: .7em 1em; border-radius: var(--r-md); font-size: .9rem; font-weight: 700;
+  background: #FBE7E4; color: #8E2A20; border-left: 4px solid var(--vermelho);
+}
 
 /* Toast */
 #toast {
@@ -322,13 +333,34 @@ body.painel::before { opacity: 1; border-width: 1.6vh; width: 52vh; height: 52vh
   background: var(--verde-claro); margin-bottom: .2em; font-size: .9em;
 }
 .pref .totem-icone { background: rgba(255, 255, 255, .55); }
-#lista-setores button { flex-direction: row; justify-content: space-between; padding: 4.5vh 3vw; text-align: left; }
-#lista-setores button::after { content: "→"; color: var(--verde); font-weight: 900; transition: transform .2s var(--ease); }
-#lista-setores button:hover::after { transform: translateX(6px); }
+/* Setores: a letra acompanha a largura de cada botão (container query), então nomes longos
+   ou muitos setores não vazam do botão nem quebram palavras ao meio. */
+.totem-botoes > * { min-width: 0; }
+#lista-setores button {
+  container-type: inline-size;
+  flex-direction: row; justify-content: space-between; gap: .4em; padding: 4.5vh 7%; text-align: left; line-height: 1.15;
+}
+#lista-setores .nome { flex: 1; min-width: 0; overflow-wrap: break-word; font-size: clamp(1.1rem, 8.5cqi, 2.6rem); }
+#lista-setores .seta { flex: none; color: var(--verde); font-weight: 900; font-size: clamp(1.1rem, 8.5cqi, 2.6rem); transition: transform .2s var(--ease); }
+#lista-setores button:hover .seta { transform: translateX(6px); }
+#lista-setores { width: min(1300px, 100%); }
+#lista-setores[data-qtd="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(1000px, 100%); }
+#lista-setores.muitos { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 2vw; }
+#lista-setores.muitos button { padding: 3.2vh 7%; }
 .totem-voltar {
   --bg: rgba(255, 255, 255, .14); --bg-hover: rgba(255, 255, 255, .24); --fg: #fff;
   margin-top: 4vh; font-size: 1.25rem; padding: .8em 1.8em; border-radius: 99px;
   border-color: rgba(255, 255, 255, .35); box-shadow: none;
+}
+/* Camada "Toque na tela para começar" (entra em tela cheia no tablet) */
+.totem-iniciar {
+  position: fixed; inset: 0; z-index: 40; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh;
+  background: linear-gradient(160deg, var(--verde) 0%, var(--verde-escuro) 75%, var(--verde-mais-escuro) 100%);
+}
+.totem-iniciar p {
+  margin: 0; font-size: clamp(1.6rem, 4vw, 3rem); font-weight: 900; color: #fff;
+  animation: pulsar 1.8s ease-in-out infinite;
 }
 .ticket-tela {
   position: relative; overflow: hidden; width: min(560px, 92vw);
@@ -340,11 +372,14 @@ body.painel::before { opacity: 1; border-width: 1.6vh; width: 52vh; height: 52vh
 .ticket-tela .codigo { font-size: clamp(4.5rem, 13vw, 9.5rem); font-weight: 900; letter-spacing: .02em; color: var(--verde-escuro); line-height: 1.05; font-variant-numeric: tabular-nums; }
 .ticket-setor { font-size: 1.3rem; font-weight: 800; color: var(--texto-2); }
 .ticket-msg { margin: 1em 0 1.4em; font-size: 1.1rem; color: var(--cinza); font-weight: 600; }
+.ticket-espera { margin: -.6em 0 1.2em; font-size: 1.15rem; font-weight: 700; color: var(--verde-escuro); }
+.acomp-espera { margin: .4em 0 0; font-size: 1.05rem; color: var(--texto-2); }
+.acomp-espera b { white-space: nowrap; }
 .ticket-qr { display: flex; align-items: center; gap: 1.2em; text-align: left; background: var(--verde-claro-2); border-radius: var(--r-lg); padding: 1em 1.2em; }
 .ticket-qr img { width: 150px; height: 150px; border-radius: var(--r-sm); background: #fff; padding: 6px; box-shadow: var(--sombra-1); }
 .ticket-qr p { margin: 0; color: var(--texto-2); font-weight: 700; }
 .contagem { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--verde-claro); }
-.contagem span { display: block; height: 100%; background: var(--verde); transform-origin: left; animation: contagem 12s linear forwards; }
+.contagem span { display: block; height: 100%; background: var(--verde); transform-origin: left; animation: contagem 5s linear forwards; }
 @keyframes contagem { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes ticket-pop { from { opacity: 0; transform: translateY(30px) scale(.9); } }
 
@@ -423,7 +458,7 @@ body.painel {
 /* ==========================================================================
    Guichê
    ========================================================================== */
-.guiche-wrap { display: grid; grid-template-columns: minmax(340px, 1.1fr) minmax(300px, .9fr); gap: 1.6em; padding: 1.8em; max-width: 1240px; margin: 0 auto; align-items: start; }
+.guiche-wrap { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(360px, 1fr); gap: 1.6em; padding: 1.8em; max-width: 1360px; margin: 0 auto; align-items: start; }
 @media (max-width: 860px) { .guiche-wrap { grid-template-columns: 1fr; } }
 .atual { text-align: center; padding: 2em; position: relative; overflow: hidden; animation: subir .4s var(--ease); }
 .atual::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: linear-gradient(90deg, var(--verde), var(--amarelo)); }
@@ -459,8 +494,12 @@ body.painel {
 .fila-lista li .cod { font-weight: 900; font-size: 1.15em; min-width: 4.2em; font-variant-numeric: tabular-nums; }
 .fila-lista li > .muted { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fila-lista li > button { flex: none; }
+.fila-lista li > button.icone { padding-inline: .55em; }
+.atual .reimprimir { margin: .3em auto 1em; }
+button.pequeno.icone { padding-inline: .55em; }
 .fila-lista li .esp { margin-left: 0; color: var(--cinza); font-size: .85em; font-weight: 600; white-space: nowrap; }
-.fila-lista li .esp b { color: var(--verde-escuro); text-transform: uppercase; font-size: .9em; letter-spacing: .04em; }
+.fila-lista li .esp b { display: block; color: var(--verde-escuro); text-transform: uppercase; font-size: .9em; letter-spacing: .04em; }
+.fila-lista li .esp { text-align: right; line-height: 1.25; }
 .fila-lista li.proxima { background: var(--verde-claro); border-color: rgba(0, 151, 108, .3); box-shadow: inset 4px 0 0 var(--verde); }
 .fila-lista li.muted { justify-content: center; padding: 2.4em 1em; font-weight: 600; }
 
@@ -535,5 +574,13 @@ body.acomp-body {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .contagem span { animation-duration: 12s !important; }
+  .contagem span { animation-duration: 5s !important; }
 }
+
+/* Acompanhamento: etapas do setor combinado */
+.acomp-etapas { list-style: none; padding: 0; margin: 1em 0 0; display: flex; flex-direction: column; gap: .4em; text-align: left; }
+.acomp-etapas li { display: flex; align-items: center; gap: .5em; padding: .55em .8em; border-radius: var(--r-sm); background: var(--verde-claro-2); font-weight: 600; }
+.acomp-etapas li span { margin-left: auto; font-size: .85em; color: var(--cinza); }
+.acomp-etapas li.concluida { opacity: .7; }
+.acomp-etapas li.concluida span::before { content: "✓ "; color: var(--verde); }
+.acomp-etapas li.em_atendimento { background: var(--verde-claro); box-shadow: inset 3px 0 0 var(--verde); }

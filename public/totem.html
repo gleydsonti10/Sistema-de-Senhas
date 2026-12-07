@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lerote Senhas · Totem</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <!-- Instalável como aplicativo no tablet: abre em tela cheia, sem barra de endereço -->
+  <link rel="manifest" href="/totem.webmanifest">
+  <meta name="theme-color" content="#00976C">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="apple-touch-icon" href="/img/icone-192.png">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body class="totem">
@@ -45,9 +50,10 @@
         <div class="codigo" id="t-codigo"></div>
         <div class="ticket-setor" id="t-setor"></div>
         <p class="ticket-msg" id="t-msg-impressao"></p>
+        <p class="ticket-espera oculto" id="t-espera"></p>
         <div class="ticket-qr">
           <img id="t-qr" alt="QR code para acompanhar a senha">
-          <p>Escaneie com o celular para acompanhar<br>e receber o aviso pelo WhatsApp</p>
+          <p>Escaneie com o celular<br>para acompanhar sua senha<br>e a fila em tempo real</p>
         </div>
         <div class="contagem"><span id="t-contagem"></span></div>
       </div>
@@ -65,8 +71,9 @@
     <div class="codigo" id="p-codigo"></div>
     <p id="p-data"></p>
     <p id="p-msg"></p>
+    <p id="p-espera"></p>
     <img id="p-qr" alt="">
-    <p>Escaneie para acompanhar<br>e receber aviso no WhatsApp</p>
+    <p>Escaneie o QR code para acompanhar<br>sua senha e a fila pelo celular</p>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>

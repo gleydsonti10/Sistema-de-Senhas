@@ -1,4 +1,4 @@
-import { $, api, toast, conectarSocket, lerForm } from './common.js';
+import { $, api, esc, toast, conectarSocket, lerForm } from './common.js';
 
 const token = new URLSearchParams(location.search).get('t');
 let whatsappDisponivel = false;
@@ -26,6 +26,17 @@ function render(s) {
     navigator.vibrate?.([400, 200, 400]);
   }
   $('#detalhe').textContent = detalhe;
+
+  // Setor combinado: etapas concluídas, em atendimento e pendentes
+  const SIT = { CONCLUIDA: 'concluída', EM_ATENDIMENTO: 'em atendimento', PENDENTE: 'aguardando' };
+  $('#etapas').innerHTML = (s.etapas ?? []).map((e, i) =>
+    `<li class="${e.situacao.toLowerCase()}"><b>${i + 1}.</b> ${esc(e.setor)} <span>${SIT[e.situacao]}</span></li>`).join('');
+  $('#etapas').classList.toggle('oculto', !s.etapas || !['AGUARDANDO', 'CHAMADA'].includes(s.status));
+  const segundaEtapa = s.etapas?.some((e) => e.situacao === 'CONCLUIDA');
+  const espera = s.status === 'AGUARDANDO' && !segundaEtapa
+    ? `Tempo médio de espera hoje: <b>${s.esperaMedia ?? 'ainda sendo calculado'}</b>` : '';
+  $('#espera').innerHTML = espera;
+  $('#espera').classList.toggle('oculto', !espera);
 
   const aberta = ['AGUARDANDO', 'CHAMADA'].includes(s.status);
   $('#form-whatsapp').classList.toggle('oculto', !whatsappDisponivel || s.whatsapp || !aberta);

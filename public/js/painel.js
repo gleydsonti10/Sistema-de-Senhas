@@ -61,7 +61,7 @@ function falar(c) {
 function renderAtual(c) {
   $('#a-codigo').textContent = c?.codigo ?? '---';
   $('#a-guiche').textContent = c?.guiche ?? ' ';
-  $('#a-setor').textContent = c?.setor ?? ' ';
+  $('#a-setor').textContent = c ? (c.etapa ? `${c.setor} · ${c.etapa}` : c.setor) : ' ';
   $('#a-pref').classList.toggle('oculto', c?.tipo !== 'PREF');
 }
 

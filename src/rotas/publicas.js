@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import QRCode from 'qrcode';
 import { lerConfig } from '../db.js';
-import { autenticar, criarSessao, encerrarSessao, verificarSenha } from '../auth.js';
+import { autenticar, criarSessao, encerrarSessao, hashSenha, verificarSenha } from '../auth.js';
 import { emitirSenha, obterSenhaPorToken, ultimasChamadas, visaoPublica } from '../fila.js';
 import { gerarTicketEscPos, enviarParaImpressora } from '../impressao.js';
 import { normalizarTelefone } from '../whatsapp.js';
@@ -36,6 +36,7 @@ export function rotasPublicas({ db, notificar, whatsapp }) {
     const url = `${urlBase(req, cfg)}/acompanhar?t=${senha.token_publico}`;
     const qr = await QRCode.toDataURL(url, { margin: 1, width: 260 });
 
+    const publica = visaoPublica(db, senha);
     const impressao = { modo: cfg.impressao_modo, impresso: false, erro: null };
     if (cfg.impressao_modo === 'rede') {
       try {
@@ -46,6 +47,7 @@ export function rotasPublicas({ db, notificar, whatsapp }) {
           tipo: senha.tipo,
           data: new Date(senha.criada_em).toLocaleString('pt-BR'),
           mensagem: cfg.mensagem_ticket,
+          espera: publica.esperaMedia,
           url,
         });
         await enviarParaImpressora({ host: cfg.impressora_host, porta: cfg.impressora_porta }, bytes);
@@ -57,7 +59,7 @@ export function rotasPublicas({ db, notificar, whatsapp }) {
     }
 
     notificar.fila();
-    res.status(201).json({ senha: visaoPublica(db, senha), url, qr, impressao });
+    res.status(201).json({ senha: publica, url, qr, impressao });
   });
 
   // ---------- Painel ----------
@@ -119,6 +121,19 @@ export function rotasPublicas({ db, notificar, whatsapp }) {
   r.post('/auth/logout', autenticar(db), (req, res) => {
     encerrarSessao(db, req.token);
     res.status(204).end();
+  });
+
+  // O próprio usuário logado troca a sua senha (qualquer perfil).
+  r.post('/auth/senha', autenticar(db), (req, res) => {
+    const atual = texto(req.body?.senha_atual, 'Senha atual', { max: 200 });
+    const nova = texto(req.body?.nova_senha, 'Nova senha', { min: 4, max: 200 });
+    const u = db.prepare('SELECT senha_hash FROM usuario WHERE id = ?').get(req.usuario.id);
+    if (!u || !verificarSenha(atual, u.senha_hash)) throw new ErroNegocio(400, 'A senha atual está incorreta.');
+    if (atual === nova) throw new ErroNegocio(400, 'A nova senha deve ser diferente da atual.');
+    db.prepare('UPDATE usuario SET senha_hash = ? WHERE id = ?').run(hashSenha(nova), req.usuario.id);
+    // Desconecta as outras sessões deste usuário (outros computadores); mantém a atual.
+    db.prepare('DELETE FROM sessao WHERE usuario_id = ? AND token <> ?').run(req.usuario.id, req.token);
+    res.json({ ok: true });
   });
 
   return r;

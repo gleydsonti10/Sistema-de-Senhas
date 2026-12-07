@@ -1,0 +1,17 @@
+{
+  "id": "/totem",
+  "name": "Lerote Senhas · Totem",
+  "short_name": "Totem Senhas",
+  "description": "Retirada de senhas de atendimento",
+  "lang": "pt-BR",
+  "start_url": "/totem",
+  "scope": "/totem",
+  "display": "fullscreen",
+  "background_color": "#00976C",
+  "theme_color": "#00976C",
+  "icons": [
+    { "src": "/img/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

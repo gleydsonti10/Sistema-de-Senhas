@@ -6,6 +6,7 @@
   <title>Lerote Senhas · Admin</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/relatorio.css">
 </head>
 <body class="fundo-suave">
   <div id="tela-login" class="centro cartao login oculto">
@@ -25,6 +26,7 @@
       <div class="usuario">
         <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
         <span id="usuario-nome"></span>
+        <button id="alterar-senha" class="fantasma pequeno" title="Alterar minha senha"><svg class="i" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg> Alterar senha</button>
         <button id="sair" class="fantasma pequeno"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg> Sair</button>
       </div>
     </header>
@@ -56,6 +58,9 @@
             </div>
             <p class="ajuda">Deixe em branco para usar a regra geral (Configurações).</p>
           </fieldset>
+          <fieldset class="setores-check"><legend>Setor combinado (opcional)</legend><div id="setor-etapas"></div>
+            <span class="ajuda">Marque os setores em que esta senha é atendida, um depois do outro, em qualquer ordem.
+              Ao finalizar o primeiro, a senha volta para a fila do outro na posição pela hora de chegada. Deixe em branco para um setor comum.</span></fieldset>
           <label class="check"><input type="checkbox" name="ativo" checked> Ativo</label>
           <div class="form-acoes"><button type="submit">Salvar</button><button type="reset" class="secundario">Limpar</button></div>
         </form>
@@ -86,6 +91,8 @@
             <span class="ajuda" id="ajuda-senha">Mínimo 4 caracteres.</span></label>
           <label>Perfil
             <select name="perfil"><option value="ATENDENTE">Atendente</option><option value="ADMIN">Administrador</option></select></label>
+          <fieldset class="setores-check"><legend>Setores que pode chamar</legend><div id="usuario-setores"></div>
+            <span class="ajuda">Nenhum marcado = todos os setores do guichê em que ele entrar.</span></fieldset>
           <label class="check"><input type="checkbox" name="ativo" checked> Ativo</label>
           <div class="form-acoes"><button type="submit">Salvar</button><button type="reset" class="secundario">Limpar</button></div>
         </form>
@@ -146,16 +153,81 @@
 
       <!-- Relatório -->
       <section id="aba-relatorio" class="oculto largo">
-        <form class="cartao filtro" id="form-relatorio">
-          <label>De <input type="date" name="de" required></label>
-          <label>Até <input type="date" name="ate" required></label>
-          <button type="submit">Gerar relatório</button>
+        <form class="cartao rel-filtros" id="form-relatorio">
+          <div class="rel-atalhos" role="group" aria-label="Atalhos de período">
+            <button type="button" class="pequeno secundario" data-periodo="hoje">Hoje</button>
+            <button type="button" class="pequeno secundario" data-periodo="ontem">Ontem</button>
+            <button type="button" class="pequeno secundario" data-periodo="7d">Últimos 7 dias</button>
+            <button type="button" class="pequeno secundario" data-periodo="30d">Últimos 30 dias</button>
+            <button type="button" class="pequeno secundario" data-periodo="mes">Este mês</button>
+            <button type="button" class="pequeno secundario" data-periodo="mes-ant">Mês passado</button>
+          </div>
+          <div class="filtro">
+            <label>De <input type="date" name="de" required></label>
+            <label>Até <input type="date" name="ate" required></label>
+            <label>Setor <select name="setor" id="rel-setor"><option value="">Todos</option></select></label>
+            <label>Guichê <select name="guiche" id="rel-guiche"><option value="">Todos</option></select></label>
+            <label>Atendente <select name="atendente" id="rel-atendente"><option value="">Todos</option></select></label>
+            <label>Tipo
+              <select name="tipo"><option value="">Todos</option><option value="GERAL">Geral</option><option value="PREF">Preferencial</option></select>
+            </label>
+          </div>
+          <div class="rel-acoes">
+            <button type="submit"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16V9M12 16V5M17 16v-4"/></svg> Gerar relatório</button>
+            <span class="rel-acoes-espaco"></span>
+            <button type="button" class="secundario" id="rel-exportar-resumo"><svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> Exportar resumo (Excel)</button>
+            <button type="button" class="secundario" id="rel-exportar-senhas"><svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> Exportar senhas (Excel)</button>
+            <button type="button" class="secundario" id="rel-imprimir"><svg class="i" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg> Imprimir / PDF</button>
+          </div>
         </form>
-        <div class="cartao tabela"><h3>Por setor e tipo</h3><table id="tab-rel-setor"></table></div>
+
+        <div class="rel-impressao-cabecalho">
+          <span class="marca"><img src="/img/logo.png" alt="Lerote"><span>Senhas</span></span>
+          <div><h2>Relatório de atendimento</h2><p id="rel-descricao-filtros"></p></div>
+        </div>
+
+        <div class="rel-resumo" id="rel-resumo"></div>
+
+        <div class="duas-colunas">
+          <div class="cartao grafico">
+            <h3>Senhas emitidas por hora</h3>
+            <p class="ajuda">Passe o mouse sobre as barras para ver os números.</p>
+            <div id="graf-hora" class="grafico-area"></div>
+          </div>
+          <div class="cartao grafico" id="cartao-graf-dia">
+            <h3>Senhas emitidas por dia</h3>
+            <p class="ajuda">Passe o mouse sobre as barras para ver os números.</p>
+            <div id="graf-dia" class="grafico-area"></div>
+          </div>
+        </div>
+
+        <div class="cartao tabela"><h3>Por setor e tipo</h3><div class="rolagem"><table id="tab-rel-setor"></table></div></div>
         <div class="duas-colunas">
           <div class="cartao tabela"><h3>Por atendente</h3><table id="tab-rel-atendente"></table></div>
-          <div class="cartao tabela"><h3>Senhas emitidas por hora</h3><table id="tab-rel-hora"></table></div>
+          <div class="cartao tabela"><h3>Por guichê</h3><table id="tab-rel-guiche"></table></div>
         </div>
+        <div class="duas-colunas">
+          <div class="cartao tabela"><h3>Por hora</h3><table id="tab-rel-hora"></table></div>
+          <div class="cartao tabela"><h3>Por dia</h3><div class="rolagem rolagem-alta"><table id="tab-rel-dia"></table></div></div>
+        </div>
+
+        <div class="cartao tabela rel-lista">
+          <div class="rel-lista-topo">
+            <h3>Lista de senhas</h3>
+            <form id="form-lista" class="rel-lista-filtros">
+              <label>Buscar código <input name="busca" type="search" maxlength="20" placeholder="Ex.: LE012"></label>
+              <label>Status
+                <select name="status">
+                  <option value="">Todos</option><option value="FINALIZADA">Atendida</option><option value="AUSENTE">Ausente</option>
+                  <option value="AGUARDANDO">Aguardando</option><option value="CHAMADA">Chamada</option><option value="EXPIRADA">Expirada</option>
+                </select>
+              </label>
+            </form>
+          </div>
+          <div class="rolagem"><table id="tab-rel-senhas"></table></div>
+          <div class="paginacao" id="rel-paginacao"></div>
+        </div>
+        <div id="grafico-dica" class="grafico-dica oculto" role="status"></div>
       </section>
     </div>
   </div>

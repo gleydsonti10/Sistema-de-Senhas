@@ -24,7 +24,7 @@ function qrCode(dados) {
   ]);
 }
 
-export function gerarTicketEscPos({ empresa, codigo, setor, tipo, data, mensagem, url }) {
+export function gerarTicketEscPos({ empresa, codigo, setor, tipo, data, mensagem, espera, url, segundaVia = false }) {
   const txt = (t) => Buffer.from(semAcento(t) + '\n', 'ascii');
   return Buffer.concat([
     Buffer.from([ESC, 0x40]), // reset
@@ -35,11 +35,14 @@ export function gerarTicketEscPos({ empresa, codigo, setor, tipo, data, mensagem
     Buffer.from([GS, 0x21, 0x33]), txt(codigo), Buffer.from([GS, 0x21, 0x00]), // fonte 4x
     txt(''),
     txt(data),
+    segundaVia ? txt('*** 2a VIA ***') : Buffer.alloc(0),
     txt(mensagem),
     txt(''),
+    espera ? txt('Tempo medio de espera hoje:') : Buffer.alloc(0),
+    espera ? Buffer.concat([Buffer.from([ESC, 0x45, 0x01]), txt(espera), Buffer.from([ESC, 0x45, 0x00]), txt('')]) : Buffer.alloc(0),
     url ? qrCode(url) : Buffer.alloc(0),
-    url ? txt('Escaneie para acompanhar') : Buffer.alloc(0),
-    url ? txt('e receber aviso no WhatsApp') : Buffer.alloc(0),
+    url ? txt('Escaneie o QR code para acompanhar') : Buffer.alloc(0),
+    url ? txt('sua senha e a fila pelo celular') : Buffer.alloc(0),
     Buffer.from([ESC, 0x64, 0x04]), // avança 4 linhas
     Buffer.from([GS, 0x56, 0x00]), // corta
   ]);
